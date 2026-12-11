@@ -80,5 +80,25 @@
         ]
       }
     ]
+  },
+  "geosite-diabrowser": {
+    "rules": [
+      {
+        "domain": [
+          "browserco.typeform.com",
+          "browsercompany.substack.com",
+          "browserinc.notion.site",
+          "o298668.ingest.us.sentry.io",
+          "releases.arc.net.s3.us-east-2.amazonaws.com",
+          "thebrowsercompany.zendesk.com"
+        ],
+        "domain_suffix": [
+          "arc.net",
+          "diabrowser.com",
+          "diabrowser.engineering",
+          "thebrowser.company"
+        ]
+      }
+    ]
   }
 }
