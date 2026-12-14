@@ -75,8 +75,52 @@
   "geosite-anthropic": {
     "rules": [
       {
+        "domain": [
+          "browser-intake-us5-datadoghq.com",
+          "claude.googleapis.com"
+        ],
         "domain_suffix": [
           "datadoghq.com"
+        ]
+      }
+    ]
+  },
+  "geosite-openai": {
+    "rules": [
+      {
+        "domain_suffix": [
+          "statsigapi.net",
+          "featureassets.org"
+        ]
+      }
+    ]
+  },
+  "geosite-google-gemini": {
+    "rules": [
+      {
+        "domain": [
+          "oauth2.googleapis.com",
+          "optimizationguide-pa.googleapis.com",
+          "aiplatform.googleapis.com",
+          "auth.cloud.goog",
+          "autopush-cloudcode-pa.sandbox.googleapis.com",
+          "preprod-daily-cloudcode-pa.sandbox.googleapis.com"
+        ],
+        "domain_suffix": [
+          "antigravity.goog",
+          "ai.goog"
+        ]
+      }
+    ]
+  },
+  "geosite-t3code": {
+    "rules": [
+      {
+        "domain": [
+          "us-east-1.aws.edge.axiom.co"
+        ],
+        "domain_suffix": [
+          "t3.codes"
         ]
       }
     ]
