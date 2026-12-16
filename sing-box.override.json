@@ -117,9 +117,13 @@
     "rules": [
       {
         "domain": [
+          "quic.cftunnel.com",
+          "h2.cftunnel.com",
+          "probe.cftunnel.com",
           "us-east-1.aws.edge.axiom.co"
         ],
         "domain_suffix": [
+          "argotunnel.com",
           "t3.codes"
         ]
       }
