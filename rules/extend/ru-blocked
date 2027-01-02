@@ -1,0 +1,4 @@
+# ru-blocked: additional domains blocked for RU users (override additions)
+domain:hostinger.com
+domain:raw.githubusercontent.com
+domain:eu.resetand.my.id

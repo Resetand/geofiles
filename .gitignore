@@ -1,0 +1,5 @@
+# Local build inputs and outputs, never committed.
+/inputs/
+/dist/
+# Root Go executable built from this repository.
+/geofiles

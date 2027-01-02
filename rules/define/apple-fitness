@@ -1,0 +1,7 @@
+# apple-fitness: Apple Fitness+ streaming endpoints
+domain:fitness.apple.com
+domain:play.itunes.apple.com
+domain:hls-svod.itunes.apple.com
+domain:hls-svod-ve.itunes.g.aaplimg.com
+domain:content.fe2.apple-dns.net
+domain:sharedstreams.fe2.apple-dns.net

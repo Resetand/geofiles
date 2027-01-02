@@ -1,0 +1,9 @@
+# google-gemini: Gemini API and auth endpoints
+full:oauth2.googleapis.com
+full:optimizationguide-pa.googleapis.com
+full:aiplatform.googleapis.com
+full:auth.cloud.goog
+full:autopush-cloudcode-pa.sandbox.googleapis.com
+full:preprod-daily-cloudcode-pa.sandbox.googleapis.com
+domain:antigravity.goog
+domain:ai.goog

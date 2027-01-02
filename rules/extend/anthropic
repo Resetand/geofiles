@@ -1,0 +1,4 @@
+# anthropic: Claude and Anthropic telemetry endpoints
+full:browser-intake-us5-datadoghq.com
+full:claude.googleapis.com
+domain:datadoghq.com

@@ -1,0 +1,7 @@
+# t3code: T3 Code tunnel and telemetry endpoints
+full:quic.cftunnel.com
+full:h2.cftunnel.com
+full:probe.cftunnel.com
+full:us-east-1.aws.edge.axiom.co
+domain:argotunnel.com
+domain:t3.codes
