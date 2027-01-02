@@ -61,7 +61,7 @@ For format or resolver changes, add small fixtures to the relevant package tests
 
 [GitHub Actions](.github/workflows/build.yml) controls triggers and publication from `main`. Pages serves the current contents of `dist/`. The legacy `build` branch is frozen for old URLs. Keep it out of the pipeline.
 
-[scripts/release.sh](scripts/release.sh) compares the `files` map in `manifest.json` with the latest stable release. Unchanged artifacts skip the release, while Pages still deploys. A release tag identifies the run and attempt. Its display title can change independently.
+[scripts/release.sh](scripts/release.sh) compares the `files` map in `manifest.json` with the latest stable release. Unchanged artifacts skip the release, while Pages still deploys. Use Unix seconds for the tag and format the same instant in UTC for the title.
 
 Release the two DAT files and the manifest directly. Only the SRS files go into `sing-box.zip`. Preserve the `sing-box/` prefix so extracted paths match the manifest. Verify the archive entries and their hashes against the manifest, since ZIP metadata can vary between runs.
 

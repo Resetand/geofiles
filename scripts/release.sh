@@ -22,8 +22,7 @@ fi
 
 (cd "$dist" && zip -q -X -MM -r "$tmp/sing-box.zip" sing-box -i '*.srs')
 
-read -r timestamp title < <(date -u +'%Y.%m.%d-%H%M%S %Y-%m-%d %H:%M UTC')
-tag="${timestamp}-${GITHUB_RUN_ID:?}-attempt${GITHUB_RUN_ATTEMPT:-1}"
+read -r tag title < <(date -u +'%s %Y-%m-%d %H:%M UTC')
 
 gh release create "$tag" \
   --repo "$repo" \
