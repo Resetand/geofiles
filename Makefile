@@ -8,11 +8,12 @@ CURL := curl --fail --silent --show-error --location \
 
 fetch:
 	@mkdir -p inputs
-	$(CURL) "$(GEOSITE_URL)" -o inputs/geosite.dat.part
-	mv -f inputs/geosite.dat.part inputs/geosite.dat
-	$(CURL) "$(GEOIP_URL)" -o inputs/geoip.dat.part
-	mv -f inputs/geoip.dat.part inputs/geoip.dat
-	@echo "fetched inputs/geosite.dat inputs/geoip.dat"
+	@set -eu; tmp=$$(mktemp -d inputs/.fetch.XXXXXXXX); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	$(CURL) "$(GEOSITE_URL)" -o "$$tmp/geosite.dat"; \
+	$(CURL) "$(GEOIP_URL)" -o "$$tmp/geoip.dat"; \
+	test -s "$$tmp/geosite.dat" && test -s "$$tmp/geoip.dat" || { echo "Empty DAT" >&2; exit 1; }; \
+	mv "$$tmp/geosite.dat" "$$tmp/geoip.dat" inputs/
 
 test:
 	go test ./...

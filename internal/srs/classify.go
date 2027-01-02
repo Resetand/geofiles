@@ -5,61 +5,76 @@ import (
 	"net/netip"
 	"strings"
 
+	"github.com/Resetand/geofiles/internal/category"
+	"github.com/sagernet/sing-box/option"
 	pb "github.com/v2fly/v2ray-core/v5/app/router/routercommon"
 )
 
-// classifyDomain maps one v2fly Domain onto the matching rule fields:
-//
-//	Full       -> exact domain match
-//	RootDomain -> domain_suffix (subdomains included, no extra dot, no trim)
-//	Plain      -> domain keyword
-//	Regex      -> domain regexp (value validated as Go regexp, kept as-is)
-func classifyDomain(d *pb.Domain, dr *domainRule) error {
-	value := d.Value
-	if strings.HasSuffix(value, ".") && d.Type != pb.Domain_Regex {
-		return fmt.Errorf("trailing dot in domain %q", value)
+func domainRules(domains []*pb.Domain) (option.DefaultHeadlessRule, map[string]*option.DefaultHeadlessRule, error) {
+	var base option.DefaultHeadlessRule
+	attrs := map[string]*option.DefaultHeadlessRule{}
+	for _, d := range domains {
+		if d.Value == "" {
+			return base, nil, fmt.Errorf("empty domain rule")
+		}
+		if d.Type == pb.Domain_Regex {
+			if err := category.ValidateRegexp(d.Value); err != nil {
+				return base, nil, err
+			}
+		}
+		if err := addDomain(&base, d); err != nil {
+			return base, nil, err
+		}
+		for _, attr := range d.Attribute {
+			key := strings.ToLower(attr.Key)
+			if !category.ValidName(key) {
+				return base, nil, fmt.Errorf("invalid attribute %q", key)
+			}
+			if attrs[key] == nil {
+				attrs[key] = new(option.DefaultHeadlessRule)
+			}
+			if err := addDomain(attrs[key], d); err != nil {
+				return base, nil, err
+			}
+		}
 	}
+	return base, attrs, nil
+}
+
+func addDomain(r *option.DefaultHeadlessRule, d *pb.Domain) error {
 	switch d.Type {
 	case pb.Domain_Full:
-		if value == "" {
-			return fmt.Errorf("empty Full domain")
-		}
-		dr.full = append(dr.full, value)
+		r.Domain = append(r.Domain, strings.ToLower(d.Value))
 	case pb.Domain_RootDomain:
-		if value == "" {
-			return fmt.Errorf("empty RootDomain")
-		}
-		dr.suffix = append(dr.suffix, value)
+		r.DomainSuffix = append(r.DomainSuffix, strings.ToLower(d.Value))
 	case pb.Domain_Plain:
-		if value == "" {
-			return fmt.Errorf("empty Plain keyword")
-		}
-		dr.keyword = append(dr.keyword, value)
+		r.DomainKeyword = append(r.DomainKeyword, strings.ToLower(d.Value))
 	case pb.Domain_Regex:
-		if value == "" {
-			return fmt.Errorf("empty Regex")
-		}
-		if _, err := compileRegexp(value); err != nil {
-			return fmt.Errorf("invalid regexp %q: %v", value, err)
-		}
-		dr.regex = append(dr.regex, value)
+		r.DomainRegex = append(r.DomainRegex, d.Value)
 	default:
-		return fmt.Errorf("unsupported domain type %d (%q)", d.Type, value)
+		return fmt.Errorf("unknown domain type %d", d.Type)
 	}
 	return nil
 }
 
-// classifyCIDR converts a v2fly CIDR to a netip.Prefix string. The Ip field
-// must carry 4 (ipv4) or 16 (ipv6) bytes; the IpAddr textual fallback is not
-// accepted because upstream data is expected to be binary-consistent.
-func classifyCIDR(c *pb.CIDR) (netip.Prefix, error) {
-	ip, ok := netip.AddrFromSlice(c.Ip)
-	if !ok {
-		return netip.Prefix{}, fmt.Errorf("bad cidr ip bytes (%d bytes)", len(c.Ip))
+func writeIP(dir, name string, ip *pb.GeoIP, site *option.DefaultHeadlessRule) error {
+	if ip.InverseMatch || len(ip.Cidr) == 0 {
+		return fmt.Errorf("geoip-%s: inverse or empty IP set", name)
 	}
-	ip = ip.Unmap()
-	if c.Prefix > uint32(ip.BitLen()) {
-		return netip.Prefix{}, fmt.Errorf("prefix %d out of range for %s", c.Prefix, ip)
+	rule := option.DefaultHeadlessRule{IPCIDR: make([]string, 0, len(ip.Cidr))}
+	for _, cidr := range ip.Cidr {
+		addr, ok := netip.AddrFromSlice(cidr.Ip)
+		if !ok || cidr.Prefix > uint32(addr.BitLen()) {
+			return fmt.Errorf("geoip-%s: invalid CIDR %x/%d", name, cidr.Ip, cidr.Prefix)
+		}
+		rule.IPCIDR = append(rule.IPCIDR, netip.PrefixFrom(addr, int(cidr.Prefix)).Masked().String())
 	}
-	return netip.PrefixFrom(ip, int(c.Prefix)).Masked(), nil
+	if err := write(dir, "geoip-"+name, rule); err != nil {
+		return err
+	}
+	if site != nil {
+		// Separate headless rules keep domain and IP matches independent.
+		return write(dir, "geo-"+name, *site, rule)
+	}
+	return nil
 }

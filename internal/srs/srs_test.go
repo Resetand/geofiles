@@ -2,12 +2,13 @@ package srs
 
 import (
 	"bytes"
+	"errors"
 	"net/netip"
-	"strings"
+	"os"
+	"slices"
 	"testing"
 
 	"github.com/sagernet/sing-box/common/srs"
-	C "github.com/sagernet/sing-box/constant"
 	"github.com/sagernet/sing-box/option"
 	pb "github.com/v2fly/v2ray-core/v5/app/router/routercommon"
 )
@@ -30,7 +31,7 @@ func ipList(code string, prefixes ...string) *pb.GeoIPList {
 
 func readback(t *testing.T, path string) option.PlainRuleSetCompat {
 	t.Helper()
-	data, err := readFile(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
 	}
@@ -47,9 +48,9 @@ func readback(t *testing.T, path string) option.PlainRuleSetCompat {
 func TestWriteAllGeositeAndReadback(t *testing.T) {
 	dir := t.TempDir()
 	list := site("T3CODE",
-		&pb.Domain{Type: pb.Domain_Full, Value: "quic.cftunnel.com"},
-		&pb.Domain{Type: pb.Domain_RootDomain, Value: "t3.codes"},
-		&pb.Domain{Type: pb.Domain_Plain, Value: "tunnel"},
+		&pb.Domain{Type: pb.Domain_Full, Value: "Quic.CFTunnel.com"},
+		&pb.Domain{Type: pb.Domain_RootDomain, Value: "T3.Codes"},
+		&pb.Domain{Type: pb.Domain_Plain, Value: "Tunnel"},
 		&pb.Domain{Type: pb.Domain_Regex, Value: `(^|\.)axiom\.co$`},
 		&pb.Domain{Type: pb.Domain_RootDomain, Value: "flagged.io", Attribute: []*pb.Domain_Attribute{
 			{Key: "!cn", TypedValue: &pb.Domain_Attribute_BoolValue{BoolValue: false}},
@@ -69,7 +70,7 @@ func TestWriteAllGeositeAndReadback(t *testing.T) {
 	if len(rule.Domain) != 1 || rule.Domain[0] != "quic.cftunnel.com" {
 		t.Fatalf("full: %v", rule.Domain)
 	}
-	if len(rule.DomainSuffix) != 2 || !contains(rule.DomainSuffix, "t3.codes", "flagged.io") {
+	if len(rule.DomainSuffix) != 2 || !slices.Contains(rule.DomainSuffix, "t3.codes") || !slices.Contains(rule.DomainSuffix, "flagged.io") {
 		t.Fatalf("suffix, want t3.codes+flagged.io, got: %v", rule.DomainSuffix)
 	}
 	if len(rule.DomainKeyword) != 1 || rule.DomainKeyword[0] != "tunnel" {
@@ -92,47 +93,26 @@ func TestWriteAllGeositeAndReadback(t *testing.T) {
 	// geoip file with both families
 	ipRule := readback(t, dir+"/geoip-t3code.srs")
 	ipDefaults := ipRule.Options.Rules[0].DefaultOptions
-	if len(ipDefaults.IPCIDR) == 0 {
-		t.Fatal("ip set empty after readback")
-	}
-	found4, found6 := false, false
-	for _, cidr := range ipDefaults.IPCIDR {
-		if strings.HasPrefix(cidr, "1.2.3.") {
-			found4 = true
-		}
-		if strings.Contains(cidr, "2001:db8") {
-			found6 = true
-		}
-	}
-	if !found4 || !found6 {
-		t.Fatalf("cidr readback missing families: %v", ipDefaults.IPCIDR)
-	}
 
-	// combined geo rule: one default rule ORing site and ip
+	if !ipDefaults.IPSet.Contains(netip.MustParseAddr("1.2.3.8")) || !ipDefaults.IPSet.Contains(netip.MustParseAddr("2001:db8::1")) || ipDefaults.IPSet.Contains(netip.MustParseAddr("1.2.4.0")) {
+		t.Fatalf("unexpected CIDR readback: %v", ipDefaults.IPCIDR)
+	}
+	for domain, want := range map[string]bool{"t3.codes": true, "x.t3.codes": true, "other-t3.codes": false, "quic.cftunnel.com": true, "x.quic.cftunnel.com": false} {
+		if rule.DomainMatcher.Match(domain) != want {
+			t.Errorf("domain matcher for %s: want %v", domain, want)
+		}
+	}
 	geo := readback(t, dir+"/geo-t3code.srs")
 	if len(geo.Options.Rules) != 2 {
 		t.Fatalf("geo OR rules: %d, want 2", len(geo.Options.Rules))
 	}
 	first, second := geo.Options.Rules[0].DefaultOptions, geo.Options.Rules[1].DefaultOptions
-	if len(first.DomainSuffix) == 0 && len(second.DomainSuffix) == 0 {
+	if first.DomainMatcher == nil || first.IPSet != nil {
 		t.Fatal("geo missing site half")
 	}
-	if len(first.IPCIDR) == 0 && len(second.IPCIDR) == 0 {
+	if second.IPSet == nil || second.DomainMatcher != nil {
 		t.Fatal("geo missing ip half")
 	}
-}
-
-func contains(list []string, want ...string) bool {
-	set := map[string]bool{}
-	for _, v := range list {
-		set[v] = true
-	}
-	for _, w := range want {
-		if !set[w] {
-			return false
-		}
-	}
-	return true
 }
 
 func TestWriteAllGeoipOnlyCode(t *testing.T) {
@@ -145,11 +125,17 @@ func TestWriteAllGeoipOnlyCode(t *testing.T) {
 	if err := WriteAll(dir, sites, ips); err != nil {
 		t.Fatalf("writeall: %v", err)
 	}
-	if _, err := readFile(dir + "/geoip-private.srs"); err != nil {
-		t.Fatalf("geoip-private missing: %v", err)
+	private := readback(t, dir+"/geoip-private.srs").Options.Rules
+	if len(private) != 1 || !slices.Equal(private[0].DefaultOptions.IPCIDR, []string{"10.0.0.0/8"}) {
+		t.Fatalf("unexpected private IP set: %v", private)
 	}
-	if _, err := readFile(dir + "/geo-com.srs"); err != nil {
-		t.Fatalf("geo-com expected when both halves exist: %v", err)
+	if _, err := os.Stat(dir + "/geo-private.srs"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("IP-only category should have no combined file, got %v", err)
+	}
+	com := readback(t, dir+"/geo-com.srs").Options.Rules
+	if len(com) != 2 || !slices.Equal(com[0].DefaultOptions.DomainSuffix, []string{"example.com"}) ||
+		!slices.Equal(com[1].DefaultOptions.IPCIDR, []string{"8.8.8.8/32"}) {
+		t.Fatalf("unexpected combined rules: %v", com)
 	}
 }
 
@@ -168,9 +154,9 @@ func TestWriteAllRejectsBadInput(t *testing.T) {
 			t.Fatal("expected empty site error")
 		}
 	})
-	t.Run("unsafe dir", func(t *testing.T) {
-		if err := WriteAll("../escape", site("X", &pb.Domain{Type: pb.Domain_RootDomain, Value: "x.com"}), &pb.GeoIPList{}); err == nil {
-			t.Fatal("expected unsafe dir error")
+	t.Run("unsafe category", func(t *testing.T) {
+		if err := WriteAll(t.TempDir(), site("../escape", &pb.Domain{Type: pb.Domain_RootDomain, Value: "x.com"}), &pb.GeoIPList{}); err == nil {
+			t.Fatal("expected unsafe category error")
 		}
 	})
 	t.Run("bad cidr", func(t *testing.T) {
@@ -182,13 +168,18 @@ func TestWriteAllRejectsBadInput(t *testing.T) {
 	})
 }
 
-func TestVersionConstant(t *testing.T) {
-	if Version != C.RuleSetVersion1 {
-		t.Fatalf("version %d != RuleSetVersion1", Version)
+func TestFullyTaggedCategory(t *testing.T) {
+	dir := t.TempDir()
+	input := site("TAGGED", &pb.Domain{Type: pb.Domain_RootDomain, Value: "gov", Attribute: []*pb.Domain_Attribute{
+		{Key: "CN"}, {Key: "Ads", TypedValue: &pb.Domain_Attribute_IntValue{IntValue: 2}},
+	}})
+	if err := WriteAll(dir, input, &pb.GeoIPList{}); err != nil {
+		t.Fatal(err)
 	}
-}
-
-// readFile wraps os.ReadFile for tests.
-func readFile(path string) ([]byte, error) {
-	return osReadFile(path)
+	for _, suffix := range []string{"", "@cn", "@ads"} {
+		rule := readback(t, dir+"/geosite-tagged"+suffix+".srs").Options.Rules[0].DefaultOptions
+		if !rule.DomainMatcher.Match("gov") || !rule.DomainMatcher.Match("example.gov") || rule.DomainMatcher.Match("examplegov") {
+			t.Fatalf("incorrect root matching for %q", suffix)
+		}
+	}
 }

@@ -108,7 +108,7 @@ func sha256Hex(b []byte) string {
 
 func TestBuildReadbackDeterminismAndStaleCleanup(t *testing.T) {
 	fx := newFixture(t)
-	outDir := filepath.Join(fx.root, "dist")
+	outDir := filepath.Join(fx.root, "release..1", ".dist")
 	cfg := buildConfig{fx.geositePath, fx.geoipPath, fx.rulesDir, outDir}
 
 	var stderr bytes.Buffer
@@ -142,6 +142,7 @@ func TestBuildReadbackDeterminismAndStaleCleanup(t *testing.T) {
 		"sing-box/geosite-openai.srs",
 		"sing-box/geosite-openai@ads.srs",
 		"sing-box/geosite-custom-group.srs",
+		"sing-box/geosite-custom-group@ads.srs",
 		"sing-box/geosite-temp-cat.srs",
 		"sing-box/geoip-google.srs",
 		"sing-box/geo-google.srs",
