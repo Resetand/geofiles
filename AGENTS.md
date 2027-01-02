@@ -67,4 +67,4 @@ Release the two DAT files and the manifest directly. Only the SRS files go into 
 
 Check workflow edits with `actionlint` and script edits with `bash -n scripts/release.sh` and `shellcheck scripts/release.sh`. The script can publish to GitHub. Test it with a stub for `gh` on `PATH` and cover first, changed and unchanged releases. Never use a live release as a test.
 
-Keep the [Russian README](README.md) focused on sources, downloads, client examples and migration. Link to the manifest for the current inventory. Keep schedules, tool versions and source URLs in the files that control them.
+Keep the [Russian README](README.md) focused on sources, downloads, client examples and migration. Use one shared category to illustrate both clients. Link to the manifest for the current inventory. Keep schedules, tool versions and source URLs in the files that control them.

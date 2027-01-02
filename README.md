@@ -1,62 +1,50 @@
 # GeoIP и GeoSite для Xray и sing-box
 
-Готовые списки доменов и IP-адресов для маршрутизации трафика. Например, с их помощью можно направить через прокси только трафик отдельных сервисов или сайтов, заблокированных в России.
+Готовые списки доменов и IP-адресов для маршрутизации трафика. С их помощью можно, например, направить через прокси только трафик отдельных сервисов или сайтов, заблокированных в России.
 
-Для [Xray](#xray) доступны два файла со всеми категориями. В [sing-box](#sing-box) можно подключить отдельные категории по прямым ссылкам или скачать все правила одним архивом. Оба формата используют одни и те же списки.
+## Скачать
+
+По этим ссылкам доступна последняя сборка. Списки обновляются автоматически.
+
+| Клиент | Файл | Что внутри |
+| --- | --- | --- |
+| Xray | [geosite.dat](https://resetand.github.io/geofiles/geosite.dat) | Все категории доменов |
+| Xray | [geoip.dat](https://resetand.github.io/geofiles/geoip.dat) | Все категории IP-адресов и подсетей |
+| sing-box | [sing-box.zip](https://github.com/Resetand/geofiles/releases/latest/download/sing-box.zip) | Все категории в отдельных файлах SRS |
+
+В sing-box можно подключить [отдельные категории](#как-подключить-категорию) по прямым ссылкам. Скачивать архив для этого не нужно.
 
 ## Откуда берутся правила
 
-**GeoSite** включает домены из [russia-blocked-geosite](https://github.com/runetfreedom/russia-blocked-geosite). Там собраны категории сервисов из [V2Fly](https://github.com/v2fly/domain-list-community/tree/master/data), списки рекламных доменов и данные о блокировках от [antifilter.download](https://antifilter.download/) и [re:filter](https://github.com/1andrevich/Re-filter-lists). Например, `ru-blocked` включает заблокированные в России домены, а `ru-available-only-inside` - домены, доступные только из России.
+**GeoSite** включает домены из [russia-blocked-geosite](https://github.com/runetfreedom/russia-blocked-geosite). Там собраны категории сервисов из [V2Fly](https://github.com/v2fly/domain-list-community/tree/master/data), списки рекламных доменов и данные о блокировках от [antifilter.download](https://antifilter.download/) и [re:filter](https://github.com/1andrevich/Re-filter-lists).
 
-Здесь к GeoSite добавлены [собственные категории](rules/define), в том числе [T3 Code](rules/define/t3code) и [Apple Fitness+](rules/define/apple-fitness). Для [OpenAI](rules/extend/openai), [GitHub Copilot](rules/extend/github-copilot) и [других сервисов](rules/extend) список доменов расширен. Эти изменения доступны в обоих клиентах.
+В этом проекте к GeoSite добавлены [собственные категории](rules/define) и [дополнительные домены для существующих категорий](rules/extend). Эти изменения входят и в `geosite.dat`, и в правила sing-box.
 
 **GeoIP** берется из [russia-blocked-geoip](https://github.com/runetfreedom/russia-blocked-geoip) без изменений. В него входят заблокированные в России IP-адреса и подсети, а также сети отдельных сервисов, например Google, Cloudflare и Telegram.
 
-## Xray
+## Как подключить категорию
 
-| Скачать | Что внутри | Примеры в правилах маршрутизации |
+В Xray укажите ссылки на DAT в настройках обновления клиента или скачайте файлы вручную. В правилах маршрутизации используйте имя категории с префиксом `geosite:` или `geoip:`. В sing-box скопируйте ссылку на нужный SRS в настройки удаленного набора правил.
+
+Например, категория `ru-blocked` содержит домены и IP-адреса ресурсов, заблокированных в России.
+
+| Что проверять | Xray | sing-box |
 | --- | --- | --- |
-| [geosite.dat](https://resetand.github.io/geofiles/geosite.dat) | Домены | `geosite:ru-blocked`, `geosite:t3code` |
-| [geoip.dat](https://resetand.github.io/geofiles/geoip.dat) | IP-адреса и подсети | `geoip:ru-blocked`, `geoip:telegram` |
+| Домен | `geosite:ru-blocked` | [geosite-ru-blocked.srs](https://resetand.github.io/geofiles/sing-box/geosite-ru-blocked.srs) |
+| IP-адрес | `geoip:ru-blocked` | [geoip-ru-blocked.srs](https://resetand.github.io/geofiles/sing-box/geoip-ru-blocked.srs) |
+| Домен или IP-адрес | Два отдельных правила | [geo-ru-blocked.srs](https://resetand.github.io/geofiles/sing-box/geo-ru-blocked.srs) |
 
-Укажите эти ссылки в настройках обновления Geo-файлов вашего клиента или скачайте файлы вручную. Чтобы сохранить штатный список доменов, положите новый файл рядом под другим именем, например `resetand-geosite.dat`. Тогда для T3 Code используйте `ext:resetand-geosite.dat:t3code`.
+Объединенные файлы `geo-*.srs` доступны для категорий, которые есть и в GeoSite, и в GeoIP. У некоторых категорий есть отдельные списки по меткам. Например, `@ads` обозначает рекламные домены.
 
-## sing-box
+Для других категорий найдите нужный путь по имени в [списке всех файлов](https://resetand.github.io/geofiles/manifest.json) и добавьте его к `https://resetand.github.io/geofiles/`. Например, путь `sing-box/geosite-ru-blocked.srs` даст такую ссылку.
 
-Скопируйте ссылку на нужный файл в настройки клиента или [скачайте все категории в sing-box.zip](https://github.com/Resetand/geofiles/releases/latest/download/sing-box.zip).
-
-| Что нужно | Пример для скачивания |
-| --- | --- |
-| Домены категории | [geosite-t3code.srs](https://resetand.github.io/geofiles/sing-box/geosite-t3code.srs) |
-| Только домены с определенной меткой, например `ads` | [geosite-openai@ads.srs](https://resetand.github.io/geofiles/sing-box/geosite-openai@ads.srs) |
-| IP-адреса и подсети категории | [geoip-telegram.srs](https://resetand.github.io/geofiles/sing-box/geoip-telegram.srs) |
-| Домены или IP-адреса, если категория есть в обоих списках | [geo-ru-blocked.srs](https://resetand.github.io/geofiles/sing-box/geo-ru-blocked.srs) |
-
-Чтобы найти другую категорию, откройте [список всех файлов](https://resetand.github.io/geofiles/manifest.json) и найдите ее по имени. Добавьте путь из списка к `https://resetand.github.io/geofiles/`. Например, для OpenAI получится [https://resetand.github.io/geofiles/sing-box/geosite-openai.srs](https://resetand.github.io/geofiles/sing-box/geosite-openai.srs).
-
-<details>
-<summary>Пример подключения T3 Code в конфигурации sing-box</summary>
-
-Добавьте этот объект в `route.rule_set`. В правиле маршрутизации укажите `"rule_set": "t3code"`.
-
-```json
-{
-  "type": "remote",
-  "tag": "t3code",
-  "format": "binary",
-  "url": "https://resetand.github.io/geofiles/sing-box/geosite-t3code.srs"
-}
+```text
+https://resetand.github.io/geofiles/sing-box/geosite-ru-blocked.srs
 ```
 
-</details>
+## Предыдущие версии
 
-## Обновления и предыдущие версии
-
-Списки обновляются автоматически. По прямым ссылкам выше доступна последняя опубликованная сборка.
-
-Когда правила меняются, в [Releases](https://github.com/Resetand/geofiles/releases) появляется новая версия. В каждом релизе можно скачать `geosite.dat`, `geoip.dat` и `sing-box.zip` по отдельности. В `manifest.json` указаны контрольные суммы SHA-256 для обоих DAT и каждого файла внутри ZIP.
-
-Чтобы вернуться к предыдущей версии, выберите релиз по дате и подключите нужные файлы локально.
+При изменении правил в [Releases](https://github.com/Resetand/geofiles/releases) появляется новая версия. Для отката выберите релиз по дате и подключите нужные файлы локально. В `manifest.json` указаны контрольные суммы SHA-256 для обоих DAT и каждого файла внутри ZIP.
 
 ### Если вы используете ветку build
 
