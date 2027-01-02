@@ -1,17 +1,43 @@
-# geofiles
+# GeoIP и GeoSite для Xray и sing-box
 
-Общие списки для Xray и sing-box. Сборщик объединяет [GeoSite](https://github.com/runetfreedom/russia-blocked-geosite) с локальными правилами и из результата создаёт DAT и отдельные SRS. [GeoIP](https://github.com/runetfreedom/russia-blocked-geoip) копируется в DAT без изменений и используется для IP-правил SRS.
+Готовые списки доменов и IP-адресов для маршрутизации трафика. Например, с их помощью можно направить через прокси только трафик отдельных сервисов или сайтов, заблокированных в России.
 
-## Скачать
+Для [Xray](#xray) доступны два файла со всеми категориями. В [sing-box](#sing-box) можно подключить отдельные категории по прямым ссылкам или скачать все правила одним архивом. Оба формата используют одни и те же списки.
 
-| Файл | Постоянная ссылка |
-|---|---|
-| Доменные категории Xray | [geosite.dat](https://resetand.github.io/geofiles/geosite.dat) |
-| IP-категории Xray | [geoip.dat](https://resetand.github.io/geofiles/geoip.dat) |
-| Домены T3 Code для sing-box | [geosite-t3code.srs](https://resetand.github.io/geofiles/sing-box/geosite-t3code.srs) |
-| Все пути и контрольные суммы SHA-256 | [manifest.json](https://resetand.github.io/geofiles/manifest.json) |
+## Откуда берутся правила
 
-Для sing-box укажи URL конкретного файла. Например, для [T3 Code](rules/define/t3code) подойдёт такой элемент `route.rule_set`.
+**GeoSite** включает домены из [russia-blocked-geosite](https://github.com/runetfreedom/russia-blocked-geosite). Там собраны категории сервисов из [V2Fly](https://github.com/v2fly/domain-list-community/tree/master/data), списки рекламных доменов и данные о блокировках от [antifilter.download](https://antifilter.download/) и [re:filter](https://github.com/1andrevich/Re-filter-lists). Например, `ru-blocked` включает заблокированные в России домены, а `ru-available-only-inside` - домены, доступные только из России.
+
+Здесь к GeoSite добавлены [собственные категории](rules/define), в том числе [T3 Code](rules/define/t3code) и [Apple Fitness+](rules/define/apple-fitness). Для [OpenAI](rules/extend/openai), [GitHub Copilot](rules/extend/github-copilot) и [других сервисов](rules/extend) список доменов расширен. Эти изменения доступны в обоих клиентах.
+
+**GeoIP** берется из [russia-blocked-geoip](https://github.com/runetfreedom/russia-blocked-geoip) без изменений. В него входят заблокированные в России IP-адреса и подсети, а также сети отдельных сервисов, например Google, Cloudflare и Telegram.
+
+## Xray
+
+| Скачать | Что внутри | Примеры в правилах маршрутизации |
+| --- | --- | --- |
+| [geosite.dat](https://resetand.github.io/geofiles/geosite.dat) | Домены | `geosite:ru-blocked`, `geosite:t3code` |
+| [geoip.dat](https://resetand.github.io/geofiles/geoip.dat) | IP-адреса и подсети | `geoip:ru-blocked`, `geoip:telegram` |
+
+Укажите эти ссылки в настройках обновления Geo-файлов вашего клиента или скачайте файлы вручную. Чтобы сохранить штатный список доменов, положите новый файл рядом под другим именем, например `resetand-geosite.dat`. Тогда для T3 Code используйте `ext:resetand-geosite.dat:t3code`.
+
+## sing-box
+
+Скопируйте ссылку на нужный файл в настройки клиента или [скачайте все категории в sing-box.zip](https://github.com/Resetand/geofiles/releases/latest/download/sing-box.zip).
+
+| Что нужно | Пример для скачивания |
+| --- | --- |
+| Домены категории | [geosite-t3code.srs](https://resetand.github.io/geofiles/sing-box/geosite-t3code.srs) |
+| Только домены с определенной меткой, например `ads` | [geosite-openai@ads.srs](https://resetand.github.io/geofiles/sing-box/geosite-openai@ads.srs) |
+| IP-адреса и подсети категории | [geoip-telegram.srs](https://resetand.github.io/geofiles/sing-box/geoip-telegram.srs) |
+| Домены или IP-адреса, если категория есть в обоих списках | [geo-ru-blocked.srs](https://resetand.github.io/geofiles/sing-box/geo-ru-blocked.srs) |
+
+Чтобы найти другую категорию, откройте [список всех файлов](https://resetand.github.io/geofiles/manifest.json) и найдите ее по имени. Добавьте путь из списка к `https://resetand.github.io/geofiles/`. Например, для OpenAI получится [https://resetand.github.io/geofiles/sing-box/geosite-openai.srs](https://resetand.github.io/geofiles/sing-box/geosite-openai.srs).
+
+<details>
+<summary>Пример подключения T3 Code в конфигурации sing-box</summary>
+
+Добавьте этот объект в `route.rule_set`. В правиле маршрутизации укажите `"rule_set": "t3code"`.
 
 ```json
 {
@@ -22,69 +48,22 @@
 }
 ```
 
-Для Xray с этим `geosite.dat` используй `geosite:t3code`. Если сохранил файл под именем `resetand-geosite.dat`, используй `ext:resetand-geosite.dat:t3code`.
+</details>
 
-В каталоге `sing-box/` есть четыре вида файлов.
+## Обновления и предыдущие версии
 
-| Пример | Что входит |
-|---|---|
-| `geosite-openai.srs` | Все доменные правила категории с локальными дополнениями |
-| `geosite-openai@ads.srs` | Правила категории с атрибутом `ads` |
-| `geoip-google.srs` | IP-подсети |
-| `geo-google.srs` | Домены или IP для совпадающих имён GeoSite и GeoIP |
+Списки обновляются автоматически. По прямым ссылкам выше доступна последняя опубликованная сборка.
 
-## Изменить правила
+Когда правила меняются, в [Releases](https://github.com/Resetand/geofiles/releases) появляется новая версия. В каждом релизе можно скачать `geosite.dat`, `geoip.dat` и `sing-box.zip` по отдельности. В `manifest.json` указаны контрольные суммы SHA-256 для обоих DAT и каждого файла внутри ZIP.
 
-Имя файла без расширения задаёт имя категории. Пиши его в нижнем регистре.
+Чтобы вернуться к предыдущей версии, выберите релиз по дате и подключите нужные файлы локально.
 
-- [rules/define](rules/define) создаёт категории. Если имя уже есть в исходном DAT, сборка остановится.
-- [rules/extend](rules/extend) дополняет категории из DAT. Если категория исчезла, сборка остановится.
+### Если вы используете ветку build
 
-В [rules/extend/openai](rules/extend/openai) достаточно перечислить дополнительные домены. Например, `domain:example.org` включает сам домен и его поддомены. В [rules/define/t3code](rules/define/t3code) можно сочетать несколько типов правил.
+[Ветка build](https://github.com/Resetand/geofiles/tree/build) заморожена. Старые ссылки работают, но файлы по ним больше не обновляются. Замените в ссылке `https://raw.githubusercontent.com/Resetand/geofiles/build/` или `https://github.com/Resetand/geofiles/raw/refs/heads/build/` на `https://resetand.github.io/geofiles/`. Путь к файлу оставьте прежним.
 
-Используется подмножество [синтаксиса V2Fly](https://github.com/v2fly/domain-list-community#structure-of-domains).
+При переходе проверьте маршруты Xray для [дополненных категорий](rules/extend). Раньше дополнительные домены попадали только в sing-box. Теперь они входят и в `geosite.dat`.
 
-```text
-# Домен и его поддомены
-domain:example.org
-
-# Только конкретное имя
-full:api.example.net
-
-# Категория целиком, включая все локальные дополнения
-include:openai
-```
-
-Также поддерживаются домен без префикса, `keyword:` и `regexp:`. Порядок файлов не влияет на разрешение ссылок. Неизвестная категория в `include:` и циклическая ссылка останавливают сборку. Атрибуты из исходного DAT сохраняются. Фильтры вида `include:openai @ads` в локальных правилах пока не поддерживаются.
-
-## Собрать локально
-
-Версия Go указана в [go.mod](go.mod). Для загрузки исходников нужны Make и curl.
-
-```sh
-make test
-make fetch
-make build
-```
-
-Команда `make fetch` загружает файлы в `inputs/`. Для повторной сборки с теми же данными запусти только `make build`. После загрузки зависимостей Go сборщику сеть не требуется.
-
-Пути можно указать явно.
-
-```sh
-go run . --geosite inputs/geosite.dat --geoip inputs/geoip.dat --rules rules --output dist
-```
-
-## Публикация
-
-[GitHub Actions](https://github.com/Resetand/geofiles/actions/workflows/build.yml) запускает сборку дважды в сутки, при обновлении `main` и вручную. GitHub Pages раздаёт отдельные файлы. При изменении содержимого сборки в [Releases](https://github.com/Resetand/geofiles/releases) появляется новая версия с архивом `geofiles.tar.gz` и контрольными суммами в `manifest.json`.
-
-Для локального отката скачай архив нужного релиза и распакуй в пустой каталог. Замени DAT на узле или подключи нужный SRS как локальный файл в sing-box. Подписка на Pages всегда получает последнюю опубликованную сборку.
-
-## Переход с ветки build
-
-[Ветка build](https://github.com/Resetand/geofiles/tree/build) заморожена. Старые ссылки продолжают работать, но обновлений по ним больше нет. Чтобы получать новые версии, замени префикс `https://raw.githubusercontent.com/Resetand/geofiles/build/` или `https://github.com/Resetand/geofiles/raw/refs/heads/build/` на `https://resetand.github.io/geofiles/`. Путь к файлу оставь прежним.
-
-Локальные правила теперь входят и в `geosite.dat`. Проверь маршруты Xray, которые используют расширяемые категории. В SRS корневое имя из одного компонента теперь совпадает и само с собой, и с поддоменами, как в Xray.
+---
 
 Проект основан на [runetfreedom/russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat).

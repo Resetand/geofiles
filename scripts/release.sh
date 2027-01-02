@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Release geofiles.tar.gz and manifest.json from DIST_DIR, skipped when ".files"
-# matches the latest stable release; failures propagate so the next run retries.
+# Compare artifact hashes before packaging so ZIP timestamps cannot trigger a release.
 set -euo pipefail
 
 dist="${1:?usage: release.sh DIST_DIR}"
@@ -21,17 +20,20 @@ if [ -n "$latest_tag" ]; then
   fi
 fi
 
-tar -czf "$tmp/geofiles.tar.gz" -C "$dist" .
+(cd "$dist" && zip -q -X -MM -r "$tmp/sing-box.zip" sing-box -i '*.srs')
 
-tag="$(date -u +'%Y.%m.%d-%H%M%S')-${GITHUB_RUN_ID:?}-attempt${GITHUB_RUN_ATTEMPT:-1}"
+read -r timestamp title < <(date -u +'%Y.%m.%d-%H%M%S %Y-%m-%d %H:%M UTC')
+tag="${timestamp}-${GITHUB_RUN_ID:?}-attempt${GITHUB_RUN_ATTEMPT:-1}"
 
 gh release create "$tag" \
   --repo "$repo" \
   --target "$sha" \
   --latest \
-  --title "Geo files (${tag})" \
+  --title "$title" \
   --notes "Auto-built geo artifacts from commit ${sha}." \
-  "$tmp/geofiles.tar.gz" \
+  "$dist/geoip.dat" \
+  "$dist/geosite.dat" \
+  "$tmp/sing-box.zip" \
   "$dist/manifest.json"
 
 echo "published release $tag"
